@@ -245,7 +245,8 @@ L.forEach(l=>{ PH["p_r"+l]="Risposta "+l+"."; PH["p_giusto_"+l]="Giusto! Rispost
   PH["p_giusta_"+l]="La risposta giusta è la "+l+":"; });
 [1,2,3,4].forEach(i=>{ PH["p_err_"+i]="Errori: "+i+" su 4 consentiti."; });
 function P(k){ return [k, PH[k] || (/^n\d+$/.test(k) ? k.slice(1) : "")]; }
-function qParts(q){ const p=[["s"+q.n, "Domanda "+q.n+". "+q.q]]; q.a.forEach((t,i)=>{ p.push(P("p_r"+L[i])); p.push(["a"+q.n+"_"+i, t]); }); return p; }
+// Domanda + tre risposte + "A, B, o C?" sono un unico file con pause brevi (q<n>.mp3)
+function qParts(q){ return [["q"+q.n, "Domanda "+q.n+". "+q.q+". "+q.a.map((t,i)=>"Risposta "+L[i]+": "+t).join(". ")+". A, bi, o ci?"]]; }
 function rate(){ return parseFloat($("rate").value) || 1; }
 AUD.onplay = () => { try{ AUD.playbackRate = rate(); }catch(e){} };
 function playFile(k){
@@ -272,7 +273,7 @@ async function speak(parts){
   }
   return my===token;
 }
-function prefetch(q){ if(!q) return; ["s"+q.n,"a"+q.n+"_0","a"+q.n+"_1","a"+q.n+"_2"].forEach(k=>{ try{ fetch("audio/"+k+".mp3").catch(()=>{}); }catch(e){} }); }
+function prefetch(q){ if(!q) return; ["q"+q.n,"a"+q.n+"_"+q.k].forEach(k=>{ try{ fetch("audio/"+k+".mp3").catch(()=>{}); }catch(e){} }); }
 function stopSound(){ try{ synth && synth.cancel(); }catch(e){} if(curStop) curStop(); }
 
 // Su iPhone: mentre parla usa la modalità "riproduzione" (altoparlante o AirPods),
@@ -390,7 +391,7 @@ function manual(i){ manualPick = i; token++; stopSound(); try{ rec && rec.abort(
 async function ask(q){
   render(q);
   $("heard").textContent = "";
-  const full = () => qParts(q).concat([P("p_abc")]);
+  const full = () => qParts(q);
   let parts = full();
   let tries = 0;
   while(running){
