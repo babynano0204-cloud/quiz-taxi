@@ -90,6 +90,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
     <ul class="help">
       <li>Dopo le risposte, rispondi a voce: <b>«A»</b>, <b>«Bi»</b>, <b>«Ci»</b>, oppure <b>«prima»</b>, <b>«seconda»</b>, <b>«terza»</b>.</li>
       <li>Altri comandi: <b>«ripeti»</b>, <b>«salta»</b>, <b>«punteggio»</b>, <b>«stop»</b>.</li>
+      <li>Funziona con gli AirPods o, se non sono collegati, con altoparlante e microfono del telefono: in quel caso tieni il telefono vicino e il volume alto.</li>
       <li>Lascia lo schermo acceso e Safari aperto: se il telefono si blocca, l'interrogazione si ferma.</li>
     </ul>
     <p class="warn" id="support" hidden></p>
@@ -146,6 +147,11 @@ function pickVoice(){
   return voices.find(v=>v.name===name) || voices.find(v=>/enhanced|premium|alice|federica/i.test(v.name)) || voices[0] || null;
 }
 
+// Su iPhone: mentre parla usa la modalità "riproduzione" (altoparlante o AirPods),
+// mentre ascolta la modalità "registrazione" (microfono del telefono o degli AirPods).
+// Evita che, senza AirPods, la voce finisca nella capsula auricolare a volume bassissimo.
+function audioMode(type){ try{ if(navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; }catch(e){} }
+
 function setState(s, txt){ $("dot").className = "dot " + s; $("stateTxt").textContent = txt; }
 
 function say(text){
@@ -157,6 +163,7 @@ function say(text){
     u.rate = parseFloat($("rate").value);
     let done = false; const fin = () => { if(!done){ done=true; res(my===token); } };
     u.onend = fin; u.onerror = fin;
+    audioMode("playback");
     setState("speak","Sto leggendo…");
     synth.speak(u);
     // iOS a volte non chiama onend: controllo di sicurezza
@@ -202,6 +209,7 @@ function listen(){
     r.onerror = e => finish(e.error==="not-allowed"||e.error==="service-not-allowed" ? "__denied" : null);
     r.onend = () => { const p = lastText ? parse(lastText) : null; finish(p!==null ? p : (lastText ? "__unknown" : null)); };
     const hard = setTimeout(()=>finish(null), 12000);
+    audioMode("play-and-record");
     setState("listen","Ti ascolto… A, B o C?");
     try{ r.start(); }catch(e){ finish(null); }
   });
