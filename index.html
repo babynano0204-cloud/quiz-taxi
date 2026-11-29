@@ -62,6 +62,16 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .help li::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--sea);margin-top:.6em}
 .foot{font-size:17px;color:var(--muted);text-align:center;margin:0}
 /* quiz */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.topbar .status{flex:0 1 auto;min-width:0;font-size:18px;padding:8px 14px}
+.toggles{display:flex;gap:10px;margin-left:auto;flex:none}
+.tog{width:56px;height:56px;padding:0;border-radius:50%;display:grid;place-items:center;color:var(--sea);border-width:2px}
+.tog svg{width:30px;height:30px}
+.tog .off{display:none}
+.tog[aria-pressed="false"]{color:var(--bad);background:var(--bad-bg);border-color:var(--bad)}
+.tog[aria-pressed="false"] .on{display:none}
+.tog[aria-pressed="false"] .off{display:block}
+.tog .on,.tog .off{line-height:0}
 .status{display:inline-flex;align-self:flex-start;align-items:center;gap:10px;font-weight:800;font-size:20px;padding:8px 16px;border-radius:999px;background:var(--bg)}
 .dot{width:16px;height:16px;border-radius:50%;background:var(--muted);flex:none}
 .dot.speak{background:var(--sea)} .dot.listen{background:var(--bad);animation:pulse 1s infinite}
@@ -167,7 +177,13 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
   </section>
 
 <section class="card" id="quiz" hidden>
-    <div class="status"><span class="dot" id="dot"></span><span id="stateTxt">Pronto</span></div>
+    <div class="topbar">
+      <div class="status"><span class="dot" id="dot"></span><span id="stateTxt">Pronto</span></div>
+      <div class="toggles">
+        <button class="tog" id="micTog" aria-pressed="true" aria-label="Microfono acceso: tocca per spegnerlo" title="Microfono"><span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 9V6a3 3 0 0 1 5.8-1M15 10v1a3 3 0 0 1-4.6 2.5M5 11a7 7 0 0 0 11.3 5.5M19 11a7 7 0 0 1-.6 2.8M12 18v3M3 3l18 18"/></svg></span></button>
+        <button class="tog" id="spkTog" aria-pressed="true" aria-label="Voce accesa: tocca per spegnerla" title="Voce"><span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></span><span class="off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9l6 6M22 9l-6 6"/></svg></span></button>
+      </div>
+    </div>
     <div class="mic" id="micBox" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
       <div class="meter" role="meter" aria-label="Livello del microfono" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="micMeter"><div id="micBar"></div></div>
@@ -247,6 +263,7 @@ function playFile(k){
 }
 async function speak(parts, listening){
   const my = token;
+  if(speakerOff) return my===token;   // voce spenta: si legge tutto sullo schermo
   // se sto ascoltando mentre leggo, il telefono deve restare in modalità "registrazione"
   audioMode(listening ? "play-and-record" : "playback");
   setState("speak", listening ? "Sto leggendo… puoi già rispondere" : "Sto leggendo…");
@@ -313,7 +330,7 @@ function parseEarly(raw){
   return parse(raw);
 }
 function earlyListen(onHit){
-  if(!SR || !$("bargeOn").checked) return null;
+  if(!SR || micOff || !$("bargeOn").checked) return null;
   let stopped = false, r = null;
   const ctl = { stop(){ stopped = true; try{ r && r.abort(); }catch(e){} } };
   const startOne = () => {
@@ -343,7 +360,7 @@ function listen(){
     let settled = false, interimTimer = null, lastText = "";
     const r = new SR(); rec = r;
     r.lang = "it-IT"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 3;
-    const finish = v => { if(settled) return; settled = true; micStop(); clearTimeout(interimTimer); clearTimeout(hard); try{ r.abort(); }catch(e){} rec=null; res(my===token ? v : "__cancel"); };
+    const finish = v => { if(settled) return; settled = true; micStop(); clearTimeout(interimTimer); clearTimeout(hard); try{ r.abort(); }catch(e){} rec=null; res(my===token ? (micOff ? "__micoff" : v) : "__cancel"); };
     r.onresult = e => {
       let best = null, finalSeen = false;
       for(let i=e.resultIndex;i<e.results.length;i++){
@@ -409,6 +426,34 @@ function render(q, mark){
 }
 
 let manualPick = null, backReq = false;
+// Pulsanti in alto: microfono e voce
+let micOff = store("micOff") === true, speakerOff = store("speakerOff") === true;
+function paintToggles(){
+  $("micTog").setAttribute("aria-pressed", micOff ? "false" : "true");
+  $("micTog").setAttribute("aria-label", micOff ? "Microfono spento: tocca per accenderlo" : "Microfono acceso: tocca per spegnerlo");
+  $("spkTog").setAttribute("aria-pressed", speakerOff ? "false" : "true");
+  $("spkTog").setAttribute("aria-label", speakerOff ? "Voce spenta: tocca per accenderla" : "Voce accesa: tocca per spegnerla");
+  if(micOff) $("micBox").hidden = true;
+}
+paintToggles();
+$("micTog").onclick = () => {
+  micOff = !micOff; store("micOff", micOff); paintToggles();
+  if(micOff){ try{ rec && rec.abort(); }catch(e){} micStop(); }
+};
+$("spkTog").onclick = () => {
+  speakerOff = !speakerOff; store("speakerOff", speakerOff); paintToggles();
+  if(speakerOff) stopSound();
+};
+// Microfono spento: aspetto che la risposta venga toccata (o che il microfono venga riacceso)
+function waitTap(){
+  return new Promise(res => {
+    const my = token; setState("", "Tocca la risposta");
+    const iv = setInterval(() => {
+      if(my!==token || !running){ clearInterval(iv); res("__cancel"); }
+      else if(!micOff){ clearInterval(iv); res("__micon"); }
+    }, 150);
+  });
+}
 function manual(i){ manualPick = i; token++; stopSound(); try{ rec && rec.abort(); }catch(e){} }
 
 async function ask(q){
@@ -423,9 +468,10 @@ async function ask(q){
     const ctl = earlyListen(v => { early = v; stopSound(); });
     const ok = await speak(parts, !!ctl);
     if(ctl){ ctl.stop(); if(early===null && ok) await new Promise(r=>setTimeout(r,150)); }
-    let ans = manualPick!==null ? manualPick : (early!==null ? early : (ok ? await listen() : "__cancel"));
+    let ans = manualPick!==null ? manualPick : (early!==null ? early : (ok ? (micOff ? await waitTap() : await listen()) : "__cancel"));
     if(manualPick!==null) ans = manualPick===-1 ? "skip" : (manualPick===-2 ? "back" : manualPick);
     if(!running) return "stop";
+    if(ans==="__micoff" || ans==="__micon"){ parts = []; continue; }   // microfono spento/riacceso: niente rilettura
     if(ans==="__cancel" || ans==="repeat"){ parts = full(); continue; }
     if(ans==="__denied"){ await speak([P("p_mic")]); return "stop"; }
     if(ans==="score"){ await speak([P("p_hai"),P("n"+score),P("p_giustesu"),P("n"+answered)]); parts = []; continue; }
@@ -466,6 +512,8 @@ async function run(){
       $("explTxt").textContent = q.e; $("expl").hidden = false;
       await speak(m);
     }
+    // voce spenta: lascio il tempo di leggere la correzione sullo schermo
+    if(speakerOff) await new Promise(res=>setTimeout(res, r===q.k ? 1200 : 6000));
     // "Precedente" toccato mentre la voce correggeva: torno alla domanda appena risposta
     if(backReq){ backReq = false; idx = undoLast(idx + 1) - 1; continue; }
     $("sc").textContent = "Giuste " + score + "/" + answered + (isExam ? " · errori " + errors + "/4" : "");
