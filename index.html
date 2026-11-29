@@ -217,7 +217,7 @@ function pickVoice(){ return voices.find(v=>/enhanced|premium|ottimizzat|alice|f
 // Voce registrata (Elsa): file in audio/<nome>.mp3
 const AUD = new Audio(); AUD.preload = "auto";
 let curStop = null;
-const PH = { p_abc:"A, bi, o ci?", p_saltata:"Saltata.", p_err_oltre:"Attenzione: hai superato i 4 errori consentiti.",
+const PH = { p_corretta:"Corretta!", p_errato:"Errato!", p_abc:"A, bi, o ci?", p_saltata:"Saltata.", p_err_oltre:"Attenzione: hai superato i 4 errori consentiti.",
   p_nonsentito:"Non ti ho sentito. Rispondi A, bi, o ci.", p_noncapito:"Non ho capito. Puoi dire anche prima, seconda o terza.",
   p_rileggo:"Ti rileggo la domanda.", p_inizio:"Iniziamo!",
   p_mic:"Non ho il permesso di usare il microfono. Attivalo nelle impostazioni di Safari, oppure tocca la risposta sullo schermo.",
@@ -458,10 +458,10 @@ async function run(){
     log.push({q, pick: r==="skip" ? -1 : r});
     render(q,{pick: r==="skip" ? -1 : r});
     if(r===q.k){ score++; wrongSet.delete(q.n); store("wrong",[...wrongSet]);
-      await speak([P("p_giusto_"+L[q.k])]); }
+      await speak([P("p_corretta")]); }
     else {
       errors++; wrongSet.add(q.n); store("wrong",[...wrongSet]);
-      const m = [r==="skip" ? P("p_saltata") : P("p_sbagliato_"+L[r]), P("p_giusta_"+L[q.k]), ["a"+q.n+"_"+q.k, q.a[q.k]], ["e"+q.n, q.e]];
+      const m = [r==="skip" ? P("p_saltata") : P("p_errato"), P("p_giusta_"+L[q.k]), ["a"+q.n+"_"+q.k, q.a[q.k]], ["e"+q.n, q.e]];
       if(isExam) m.push(P(errors<=4 ? "p_err_"+errors : "p_err_oltre"));
       $("explTxt").textContent = q.e; $("expl").hidden = false;
       await speak(m);
