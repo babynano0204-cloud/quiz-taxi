@@ -147,6 +147,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
       <div><label for="rate">Velocità della voce</label>
         <select id="rate"><option value="0.9">Lenta</option><option value="1" selected>Normale</option><option value="1.15">Veloce</option></select></div>
     </div>
+    <label class="check"><input type="checkbox" id="bargeOn" checked> Puoi rispondere mentre la voce legge</label>
     <label class="check"><input type="checkbox" id="meterOn" checked> Mostra il livello del microfono</label>
     <button class="big" id="start">▶ Inizia</button>
   </section>
@@ -154,7 +155,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
   <section class="card" id="howto">
     <h2>Come si risponde</h2>
     <ul class="help">
-      <li><span>Dopo le tre risposte di' <b>«A»</b>, <b>«Bi»</b> o <b>«Ci»</b>, oppure <b>«prima»</b>, <b>«seconda»</b>, <b>«terza»</b>.</span></li>
+      <li><span>Di' <b>«A»</b>, <b>«Bi»</b> o <b>«Ci»</b>, oppure <b>«prima»</b>, <b>«seconda»</b>, <b>«terza»</b>. Puoi rispondere anche mentre la voce sta ancora leggendo: si ferma e ti corregge.</span></li>
       <li><span>Puoi dire anche <b>«ripeti»</b>, <b>«salta»</b>, <b>«punteggio»</b> o <b>«stop»</b>.</span></li>
       <li><span>Funziona con gli AirPods. Senza AirPods usa altoparlante e microfono del telefono: tienilo vicino e col volume alto.</span></li>
       <li><span>Lascia lo schermo acceso e Safari aperto, altrimenti l'interrogazione si ferma.</span></li>
@@ -223,7 +224,7 @@ L.forEach(l=>{ PH["p_r"+l]="Risposta "+l+"."; PH["p_giusto_"+l]="Giusto! Rispost
 [1,2,3,4].forEach(i=>{ PH["p_err_"+i]="Errori: "+i+" su 4 consentiti."; });
 function P(k){ return [k, PH[k] || (/^n\d+$/.test(k) ? k.slice(1) : "")]; }
 // Domanda + tre risposte + "A, B, o C?" sono un unico file con pause brevi (q<n>.mp3)
-function qParts(q){ return [["q"+q.n, "Domanda "+q.n+". "+q.q+". "+q.a.map((t,i)=>"Risposta "+L[i]+": "+t).join(". ")+". A, bi, o ci?"]]; }
+function qParts(q){ return [["q"+q.n, "Domanda "+q.n+". "+q.q+". "+q.a.map((t,i)=>"Risposta "+L[i]+": "+t).join(". ")+"."]]; }
 function rate(){ return parseFloat($("rate").value) || 1; }
 AUD.onplay = () => { try{ AUD.playbackRate = rate(); }catch(e){} };
 function playFile(k){
@@ -239,9 +240,11 @@ function playFile(k){
     const pr = AUD.play(); if(pr && pr.catch) pr.catch(()=>fin(false));
   });
 }
-async function speak(parts){
+async function speak(parts, listening){
   const my = token;
-  audioMode("playback"); setState("speak","Sto leggendo…");
+  // se sto ascoltando mentre leggo, il telefono deve restare in modalità "registrazione"
+  audioMode(listening ? "play-and-record" : "playback");
+  setState("speak", listening ? "Sto leggendo… puoi già rispondere" : "Sto leggendo…");
   for(const [k,t] of parts){
     if(my!==token) return false;
     const r = await playFile(k);
@@ -292,6 +295,39 @@ function parse(raw){
   for(const w of words){ if(map[w]!==undefined && map[w]!==null) found = map[w]; }
   if(found===null && words.length<=2 && words.includes("si")) found = 2; // "C" capito come "sì"
   return found;
+}
+
+// Ascolto mentre la voce legge: accetto solo risposte brevi fatte SOLO di parole-risposta,
+// così la voce di Elsa ("Risposta A: Avellino…") non viene scambiata per una risposta.
+const EARLY_OK = new Set(["a","ah","ha","b","bi","be","c","ci","la","prima","primo","seconda","secondo","terza","terzo",
+  "alfa","bravo","charlie","stop","basta","salta","ripeti"]);
+function parseEarly(raw){
+  const w = norm(raw).replace(/'/g," ").split(" ").filter(Boolean);
+  if(!w.length || w.length>3 || !w.every(x=>EARLY_OK.has(x)) || w.every(x=>x==="la")) return null;
+  return parse(raw);
+}
+function earlyListen(onHit){
+  if(!SR || !$("bargeOn").checked) return null;
+  let stopped = false, r = null;
+  const ctl = { stop(){ stopped = true; try{ r && r.abort(); }catch(e){} } };
+  const startOne = () => {
+    if(stopped) return;
+    r = new SR(); r.lang = "it-IT"; r.interimResults = true; r.continuous = true; r.maxAlternatives = 3;
+    r.onresult = e => {
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        const res = e.results[i];
+        for(let j=0;j<res.length;j++){
+          const t = res[j].transcript, p = parseEarly(t);
+          if(p!==null){ $("heard").textContent = "Ho sentito: «" + t.trim() + "»"; ctl.stop(); onHit(p); return; }
+        }
+      }
+    };
+    r.onerror = e => { if(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture") stopped = true; };
+    r.onend = () => { if(!stopped) setTimeout(startOne, 120); };
+    try{ r.start(); }catch(e){ stopped = true; }
+  };
+  startOne();
+  return ctl;
 }
 
 function listen(){
@@ -377,13 +413,16 @@ async function ask(q){
   let tries = 0;
   while(running){
     manualPick = null;
-    const ok = await speak(parts);
-    let ans = manualPick!==null ? manualPick : (ok ? await listen() : "__cancel");
+    let early = null;
+    const ctl = earlyListen(v => { early = v; stopSound(); });
+    const ok = await speak(parts, !!ctl);
+    if(ctl){ ctl.stop(); if(early===null && ok) await new Promise(r=>setTimeout(r,150)); }
+    let ans = manualPick!==null ? manualPick : (early!==null ? early : (ok ? await listen() : "__cancel"));
     if(manualPick!==null) ans = manualPick===-1 ? "skip" : manualPick;
     if(!running) return "stop";
     if(ans==="__cancel" || ans==="repeat"){ parts = full(); continue; }
     if(ans==="__denied"){ await speak([P("p_mic")]); return "stop"; }
-    if(ans==="score"){ await speak([P("p_hai"),P("n"+score),P("p_giustesu"),P("n"+answered)]); parts = [P("p_abc")]; continue; }
+    if(ans==="score"){ await speak([P("p_hai"),P("n"+score),P("p_giustesu"),P("n"+answered)]); parts = []; continue; }
     if(ans==="skip"||ans==="stop") return ans;
     if(typeof ans==="number") return ans;
     tries++;
@@ -496,6 +535,8 @@ function micStop(){
 }
 try{ $("meterOn").checked = store("meterOn") !== false; }catch(e){}
 $("meterOn").onchange = () => store("meterOn", $("meterOn").checked);
+try{ $("bargeOn").checked = store("bargeOn") !== false; }catch(e){}
+$("bargeOn").onchange = () => store("bargeOn", $("bargeOn").checked);
 
 $("start").onclick = () => {
   // prepara la barra del microfono dentro il tocco (richiesto da iPhone)
