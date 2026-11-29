@@ -425,7 +425,7 @@ function render(q, mark){
   $("unc").hidden = !(mark && q.u);
 }
 
-let manualPick = null, backReq = false;
+let manualPick = null, backReq = false, userStopped = false;
 // Pulsanti in alto: microfono e voce
 let micOff = store("micOff") === true, speakerOff = store("speakerOff") === true;
 function paintToggles(){
@@ -485,7 +485,7 @@ async function ask(q){
 }
 
 async function run(){
-  running = true; idx = 0; score = 0; answered = 0; errors = 0; log = [];
+  running = true; userStopped = false; idx = 0; score = 0; answered = 0; errors = 0; log = [];
   const mode = $("mode").value, isExam = mode==="exam";
   showSetup(false); $("end").hidden = true; $("quiz").hidden = false;
   if(!list.length){ await speak([P("p_nessunerrore")]); stopAll(); finish(); return; }
@@ -497,7 +497,7 @@ async function run(){
     $("expl").hidden = true;
     backReq = false;
     const r = await ask(q);
-    if(r==="stop" || !running) break;
+    if(r==="stop" || !running){ userStopped = true; break; }
     if(r==="back"){ backReq = false; idx = undoLast(idx) - 1; continue; }
     answered++;
     if(!isExam && mode!=="wrong") store("pos_"+mode, q.n);
@@ -520,6 +520,7 @@ async function run(){
     await new Promise(r=>setTimeout(r,600));
     if(backReq){ backReq = false; idx = undoLast(idx + 1) - 1; continue; }
   }
+  if(userStopped && !$("end").hidden) return;   // già chiuso dal pulsante Stop
   finish();
 }
 
@@ -555,7 +556,8 @@ async function finish(){
   $("finalTxt").textContent = msg + " Domande da ripassare in totale: " + wrongSet.size + ".";
   renderReview(); updateFrom();
   setState("","Fermo"); releaseWake();
-  if(wasRunning || answered) {
+  // fermato con "Stop" (pulsante o voce): nessun riepilogo parlato, solo scritto
+  if(!userStopped && (wasRunning || answered)) {
     token++;
     const p = [P("p_fine1"),P("n"+score),P("p_fine2"),P("n"+answered),P("p_errori"),P("n"+errors)];
     if($("mode").value==="exam" && answered===25) p.push(P(errors<=4 ? "p_superato" : "p_nonsuperato"));
@@ -623,7 +625,7 @@ $("again").onclick = () => { $("end").hidden = true; showSetup(true); window.scr
 $("repeat").onclick = () => { manualPick = null; token++; stopSound(); try{ rec && rec.abort(); }catch(e){} };
 $("back").onclick = () => { manualPick = -2; backReq = true; token++; stopSound(); try{ rec && rec.abort(); }catch(e){} };
 $("skip").onclick = () => { manualPick = -1; token++; stopSound(); try{ rec && rec.abort(); }catch(e){} };
-$("stop").onclick = () => { stopAll(); finish(); };
+$("stop").onclick = () => { userStopped = true; stopAll(); finish(); };
 </script>
 </body>
 </html>
