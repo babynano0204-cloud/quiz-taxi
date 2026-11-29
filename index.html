@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quiz Esame">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
 <title>Quiz Ruolo Conducenti</title>
 <meta name="theme-color" content="#1e5f9e">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31,7 +33,7 @@ body{background:var(--bg);color:var(--fg);font:500 20px/1.5 var(--font);
   padding:calc(env(safe-area-inset-top,0px) + 12px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 28px) max(16px,env(safe-area-inset-left,0px))}
 .wrap{max-width:660px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
 .hero{border-radius:22px;overflow:hidden;background:var(--card);border:1px solid var(--line)}
-.hero svg{display:block;width:100%;height:auto}
+.hero img{display:block;width:100%;height:auto;aspect-ratio:1280/731;object-fit:cover;background:var(--sky1)}
 .hero-txt{padding:14px 18px 18px}
 h1{font-size:30px;line-height:1.15;margin:0;font-weight:900;text-wrap:balance}
 .sub{color:var(--muted);font-size:19px;margin:6px 0 0}
@@ -72,6 +74,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .opt b{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--sea);color:var(--card);font-size:20px;font-weight:900}
 .opt.ok{background:var(--ok-bg);border-color:var(--ok)} .opt.ok b{background:var(--ok)}
 .opt.bad{background:var(--bad-bg);border-color:var(--bad)} .opt.bad b{background:var(--bad)}
+.check{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:700;margin:0}
+.check input{width:26px;height:26px;accent-color:var(--sea)}
+.mic{display:flex;align-items:center;gap:12px;color:var(--muted)}
+.mic svg{width:28px;height:28px;flex:none}
+.mic.live{color:var(--bad)}
+.meter{flex:1;height:22px;border-radius:11px;background:var(--bg);border:2px solid var(--line);overflow:hidden}
+#micBar{height:100%;width:0;border-radius:9px;background:var(--ok);transition:width .07s linear}
+#micBar.hi{background:var(--sun)}
 .heard{color:var(--muted);font-size:19px;min-height:1.5em}
 .warn{color:var(--warn);font-size:18px}
 .score{font-size:48px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
@@ -85,45 +95,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 <body>
 <div class="wrap">
   <header class="hero">
-    <svg viewBox="0 0 640 260" role="img" aria-label="Un pullman sulla strada costiera del golfo di Napoli, con il Vesuvio sullo sfondo">
-      <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient>
-        <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--water2)"/><stop offset="1" style="stop-color:var(--water)"/></linearGradient>
-      </defs>
-      <rect width="640" height="260" fill="url(#sky)"/>
-      <circle cx="520" cy="62" r="30" style="fill:var(--sun)"/>
-      <g fill="#ffffff" opacity=".8"><ellipse cx="120" cy="50" rx="40" ry="12"/><ellipse cx="150" cy="42" rx="28" ry="12"/><ellipse cx="380" cy="34" rx="30" ry="9"/></g>
-      <!-- Vesuvio e Monte Somma -->
-      <path d="M150 150 L265 78 L290 92 L310 70 L345 82 L470 150 Z" style="fill:var(--hill2)"/>
-      <path d="M150 150 L265 78 L290 92 L300 150 Z" style="fill:var(--hill)" opacity=".55"/>
-      <path d="M300 66 q6 -18 -4 -30 q14 6 12 28" fill="#ffffff" opacity=".6"/>
-      <!-- mare -->
-      <rect y="148" width="640" height="56" fill="url(#sea)"/>
-      <g stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity=".55" fill="none">
-        <path d="M40 166 q10 -6 20 0 t20 0"/><path d="M200 178 q10 -6 20 0 t20 0"/><path d="M420 170 q10 -6 20 0 t20 0"/><path d="M560 186 q10 -6 20 0 t20 0"/>
-      </g>
-      <!-- Castel dell'Ovo stilizzato -->
-      <g style="fill:var(--hill)"><rect x="520" y="132" width="70" height="20" rx="2"/><rect x="532" y="120" width="18" height="14"/><rect x="562" y="124" width="16" height="10"/></g>
-      <!-- pino marittimo -->
-      <path d="M70 204 L74 150 L80 150 L84 204 Z" fill="#6b4a2b"/>
-      <ellipse cx="78" cy="140" rx="46" ry="16" fill="#3f7a46"/><ellipse cx="60" cy="134" rx="22" ry="9" fill="#4f8f55"/>
-      <!-- strada -->
-      <rect y="204" width="640" height="56" style="fill:var(--road)"/>
-      <g fill="#ffffff" opacity=".85"><rect x="20" y="230" width="44" height="5" rx="2"/><rect x="110" y="230" width="44" height="5" rx="2"/><rect x="470" y="230" width="44" height="5" rx="2"/><rect x="560" y="230" width="44" height="5" rx="2"/></g>
-      <!-- pullman -->
-      <g transform="translate(205 150)">
-        <rect x="0" y="0" width="235" height="70" rx="14" fill="#ffffff"/>
-        <path d="M200 0 h21 a14 14 0 0 1 14 14 v42 h-35 z" fill="#ffffff"/>
-        <rect x="0" y="44" width="235" height="10" style="fill:var(--sea)"/>
-        <rect x="0" y="56" width="235" height="6" style="fill:var(--sun)"/>
-        <g fill="#9cc7ea"><rect x="12" y="10" width="34" height="26" rx="4"/><rect x="52" y="10" width="34" height="26" rx="4"/><rect x="92" y="10" width="34" height="26" rx="4"/><rect x="132" y="10" width="34" height="26" rx="4"/></g>
-        <path d="M206 8 h16 a8 8 0 0 1 8 8 v22 h-24 z" fill="#7fb4e0"/>
-        <rect x="174" y="10" width="24" height="48" rx="3" fill="#cfe3f3" stroke="#9cc7ea"/>
-        <rect x="226" y="46" width="9" height="6" rx="2" style="fill:var(--sun)"/>
-        <rect x="-2" y="60" width="10" height="6" rx="2" fill="#d9534f"/>
-        <g><circle cx="48" cy="72" r="15" fill="#1b2430"/><circle cx="48" cy="72" r="6" fill="#c9d3dc"/><circle cx="190" cy="72" r="15" fill="#1b2430"/><circle cx="190" cy="72" r="6" fill="#c9d3dc"/></g>
-      </g>
-    </svg>
+    <img src="hero.jpg" width="1280" height="731" alt="Un pullman bianco sul lungomare di Napoli, con il Vesuvio e Castel dell'Ovo sullo sfondo" decoding="async">
     <div class="hero-txt">
       <h1>Quiz Ruolo Conducenti</h1>
       <p class="sub">Esame di Napoli · 250 domande · ti interroga a voce</p>
@@ -175,6 +147,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
       <div><label for="rate">Velocità della voce</label>
         <select id="rate"><option value="0.9">Lenta</option><option value="1" selected>Normale</option><option value="1.15">Veloce</option></select></div>
     </div>
+    <label class="check"><input type="checkbox" id="meterOn" checked> Mostra il livello del microfono</label>
     <button class="big" id="start">▶ Inizia</button>
   </section>
 
@@ -191,6 +164,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 
 <section class="card" id="quiz" hidden>
     <div class="status"><span class="dot" id="dot"></span><span id="stateTxt">Pronto</span></div>
+    <div class="mic" id="micBox" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      <div class="meter" role="meter" aria-label="Livello del microfono" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="micMeter"><div id="micBar"></div></div>
+    </div>
     <div class="meta"><span id="prog"></span><span id="sc"></span></div>
     <div class="q" id="qtext"></div>
     <div class="opts" id="opts"></div>
@@ -324,7 +301,7 @@ function listen(){
     let settled = false, interimTimer = null, lastText = "";
     const r = new SR(); rec = r;
     r.lang = "it-IT"; r.interimResults = true; r.continuous = false; r.maxAlternatives = 3;
-    const finish = v => { if(settled) return; settled = true; clearTimeout(interimTimer); clearTimeout(hard); try{ r.abort(); }catch(e){} rec=null; res(my===token ? v : "__cancel"); };
+    const finish = v => { if(settled) return; settled = true; micStop(); clearTimeout(interimTimer); clearTimeout(hard); try{ r.abort(); }catch(e){} rec=null; res(my===token ? v : "__cancel"); };
     r.onresult = e => {
       let best = null, finalSeen = false;
       for(let i=e.resultIndex;i<e.results.length;i++){
@@ -335,12 +312,16 @@ function listen(){
       if(best!==null){ if(finalSeen) finish(best); else { clearTimeout(interimTimer); interimTimer = setTimeout(()=>finish(best), 800); } }
       else if(finalSeen) finish(lastText ? "__unknown" : null);
     };
-    r.onerror = e => finish(e.error==="not-allowed"||e.error==="service-not-allowed" ? "__denied" : null);
+    r.onerror = e => {
+      // se la barra del microfono "ruba" il microfono al riconoscimento, la spengo e si riprova
+      if(e.error==="audio-capture" && micUsed){ meterOK = false; }
+      finish(e.error==="not-allowed"||e.error==="service-not-allowed" ? "__denied" : null);
+    };
     r.onend = () => { const p = lastText ? parse(lastText) : null; finish(p!==null ? p : (lastText ? "__unknown" : null)); };
     const hard = setTimeout(()=>finish(null), 12000);
     audioMode("play-and-record");
     setState("listen","Ti ascolto… A, B o C?");
-    try{ r.start(); }catch(e){ finish(null); }
+    try{ r.start(); micStart(my); }catch(e){ finish(null); }
   });
 }
 
@@ -478,7 +459,48 @@ async function keepAwake(){ try{ if("wakeLock" in navigator) wakeLock = await na
 function releaseWake(){ try{ wakeLock && wakeLock.release(); }catch(e){} wakeLock = null; }
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && running) keepAwake(); });
 
+// Barra del livello del microfono (attiva solo mentre l'app ascolta)
+let micStream = null, micCtx = null, micRaf = 0, micUsed = false, meterOK = true, micLvl = 0, micSession = 0;
+function meterWanted(){ return meterOK && $("meterOn").checked && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && micCtx; }
+async function micStart(my){
+  if(!meterWanted()) return;
+  const sess = ++micSession;
+  try{
+    const st = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:false, autoGainControl:false}});
+    if(sess!==micSession || my!==token){ st.getTracks().forEach(t=>t.stop()); return; }
+    micStream = st; micUsed = true;
+    if(micCtx.state==="suspended") await micCtx.resume();
+    const an = micCtx.createAnalyser(); an.fftSize = 512;
+    micCtx.createMediaStreamSource(st).connect(an);
+    const buf = new Uint8Array(an.fftSize), bar = $("micBar");
+    $("micBox").hidden = false; $("micBox").classList.add("live");
+    const loop = () => {
+      an.getByteTimeDomainData(buf);
+      let sum = 0; for(let i=0;i<buf.length;i++){ const d=(buf[i]-128)/128; sum+=d*d; }
+      const lvl = Math.min(1, Math.sqrt(sum/buf.length) * 7);
+      micLvl = Math.max(lvl, micLvl * 0.85);
+      bar.style.width = Math.round(micLvl*100) + "%";
+      bar.className = micLvl > 0.85 ? "hi" : "";
+      $("micMeter").setAttribute("aria-valuenow", Math.round(micLvl*100));
+      micRaf = requestAnimationFrame(loop);
+    };
+    loop();
+  }catch(e){ meterOK = false; micStop(); }
+}
+function micStop(){
+  micSession++; cancelAnimationFrame(micRaf); micLvl = 0;
+  if(micStream){ micStream.getTracks().forEach(t=>t.stop()); micStream = null; }
+  const bar = $("micBar"); if(bar){ bar.style.width = "0%"; bar.className = ""; }
+  $("micBox").classList.remove("live");
+  if(!meterWanted()) $("micBox").hidden = true;
+}
+try{ $("meterOn").checked = store("meterOn") !== false; }catch(e){}
+$("meterOn").onchange = () => store("meterOn", $("meterOn").checked);
+
 $("start").onclick = () => {
+  // prepara la barra del microfono dentro il tocco (richiesto da iPhone)
+  if($("meterOn").checked && !micCtx){ try{ micCtx = new (window.AudioContext||window.webkitAudioContext)(); micCtx.resume(); }catch(e){ micCtx = null; } }
+  $("micBox").hidden = !meterWanted();
   // sblocca l'audio su iOS dentro il tocco
   if(synth){ const u = new SpeechSynthesisUtterance(" "); u.volume = 0; synth.speak(u); }
   keepAwake();
