@@ -147,7 +147,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
       <div><label for="rate">Velocità della voce</label>
         <select id="rate"><option value="0.9">Lenta</option><option value="1" selected>Normale</option><option value="1.15">Veloce</option></select></div>
     </div>
-    <label class="check"><input type="checkbox" id="bargeOn" checked> Puoi rispondere mentre la voce legge</label>
+    <label class="check"><input type="checkbox" id="bargeOn"> Rispondi mentre la voce legge (prova solo con gli AirPods: su iPhone abbassa il volume della voce)</label>
     <label class="check"><input type="checkbox" id="meterOn" checked> Mostra il livello del microfono</label>
     <button class="big" id="start">▶ Inizia</button>
   </section>
@@ -155,7 +155,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
   <section class="card" id="howto">
     <h2>Come si risponde</h2>
     <ul class="help">
-      <li><span>Di' <b>«A»</b>, <b>«Bi»</b> o <b>«Ci»</b>, oppure <b>«prima»</b>, <b>«seconda»</b>, <b>«terza»</b>. Puoi rispondere anche mentre la voce sta ancora leggendo: si ferma e ti corregge.</span></li>
+      <li><span>Di' <b>«A»</b>, <b>«Bi»</b> o <b>«Ci»</b>, oppure <b>«prima»</b>, <b>«seconda»</b>, <b>«terza»</b>. Se non vuoi aspettare la fine della lettura, tocca direttamente la risposta sullo schermo.</span></li>
       <li><span>Puoi dire anche <b>«ripeti»</b>, <b>«salta»</b>, <b>«punteggio»</b> o <b>«stop»</b>.</span></li>
       <li><span>Funziona con gli AirPods. Senza AirPods usa altoparlante e microfono del telefono: tienilo vicino e col volume alto.</span></li>
       <li><span>Lascia lo schermo acceso e Safari aperto, altrimenti l'interrogazione si ferma.</span></li>
@@ -535,8 +535,8 @@ function micStop(){
 }
 try{ $("meterOn").checked = store("meterOn") !== false; }catch(e){}
 $("meterOn").onchange = () => store("meterOn", $("meterOn").checked);
-try{ $("bargeOn").checked = store("bargeOn") !== false; }catch(e){}
-$("bargeOn").onchange = () => store("bargeOn", $("bargeOn").checked);
+try{ $("bargeOn").checked = store("bargeOn2") === true; }catch(e){}
+$("bargeOn").onchange = () => store("bargeOn2", $("bargeOn").checked);
 
 $("start").onclick = () => {
   // prepara la barra del microfono dentro il tocco (richiesto da iPhone)
